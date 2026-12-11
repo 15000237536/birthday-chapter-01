@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030711">
+  <meta name="description" content="A little birthday universe, made just for you.">
+  <title>Happy 19th Birthday — Chapter 01</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="experience">
+    <header class="topline">
+      <span>A LITTLE UNIVERSE</span>
+      <span>BIRTHDAY EDITION&nbsp; / &nbsp;NO. 019</span>
+    </header>
+
+    <section class="stage" id="stage" aria-label="Interactive birthday artwork">
+      <div class="scene scene--hands" id="handsScene">
+        <img class="hands-art" id="handsArtwork" src="assets/hands-before.webp" alt="A silver hand and a skeletal hand reaching toward each other">
+        <canvas class="fusion-canvas" id="fusionCanvas" aria-hidden="true"></canvas>
+        <canvas class="particle-canvas" id="particleCanvas" aria-hidden="true"></canvas>
+        <div class="energy-burst" id="energyBurst" aria-hidden="true"><i></i><i></i><i></i><span class="energy-burst__core"></span><div class="energy-particles" id="energyParticles"></div></div>
+        <div class="scene-grid" aria-hidden="true"></div>
+        <div class="scene-label scene-label--left">01 / THE DISTANCE</div>
+        <div class="scene-label scene-label--right">EST. IN STARS</div>
+
+        <svg class="connection-path" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+          <path class="path-base" d="M260 370 C 370 355, 395 275, 510 285"/>
+          <path class="path-progress" id="pathProgress" d="M260 370 C 370 355, 395 275, 510 285"/>
+        </svg>
+
+        <div class="target" id="target" aria-hidden="true">
+          <span class="target__ring"></span>
+          <span class="target__core"></span>
+          <span class="target__label">TOUCH HERE</span>
+        </div>
+
+        <button class="spark" id="spark" type="button" aria-label="Drag the blue star to the glowing meeting point">
+          <span class="spark__glow"></span>
+          <span class="spark__star">✦</span>
+        </button>
+
+        <div class="instruction" id="instruction">
+          <span class="instruction__eyebrow">A SMALL ACT OF MAGIC</span>
+          <strong>BRING THEM<br>TOGETHER.</strong>
+          <span class="instruction__hint">DRAG THE BLUE STAR TO THE LIGHT</span>
+        </div>
+        <button class="tap-fallback" id="tapFallback" type="button">OR TAP TO CONNECT&nbsp; ↗</button>
+      </div>
+
+      <div class="transition-flash" id="transitionFlash" aria-hidden="true"></div>
+
+      <div class="scene scene--poster" id="posterScene" aria-hidden="true">
+        <img class="poster-art" id="posterArtwork" src="assets/angel-wing-collage.png" alt="Blue and white angel wing collage with delicate geometric details and Happy 19th Birthday lettering">
+        <canvas class="poster-particle-canvas" id="posterParticleCanvas" aria-hidden="true"></canvas>
+        <div class="poster-lighting" aria-hidden="true"></div>
+        <canvas class="poster-interaction-canvas" id="posterInteractionCanvas" aria-hidden="true"></canvas>
+        <div class="poster-vignette"></div>
+        <div class="poster-topline">
+          <span>FOR YOU, ALWAYS</span>
+          <span>FIG. 019 — A NEW ORBIT</span>
+        </div>
+        <div class="birthday-type">
+          <span class="birthday-type__small">THE UNIVERSE HAS A REASON TO CELEBRATE</span>
+          <h1>HAPPY 19TH<br><em>BIRTHDAY!</em></h1>
+          <span class="birthday-type__bottom">ONE MORE YEAR OF YOU BEING YOU. ✦</span>
+        </div>
+        <div class="poster-stamp">19<br><small>YEARS<br>OF WONDER</small></div>
+        <button class="replay" id="replay" type="button">↺ &nbsp; REPLAY THE MOMENT</button>
+      </div>
+    </section>
+
+    <footer class="bottomline">
+      <span id="status">TWO WORLDS · ONE LITTLE MOMENT</span>
+      <button class="hidden-message-trigger" id="hiddenMessageTrigger" type="button" aria-expanded="false" aria-controls="hiddenBirthdayMessage" hidden>There is a little more magic here...</button>
+      <span class="hidden-birthday-message" id="hiddenBirthdayMessage" role="status" aria-live="polite" hidden>May every year bring you closer to the brightest parts of yourself. Happy 19th Birthday.</span>
+      <span>CHAPTER 01&nbsp; / &nbsp;THE BEGINNING</span>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
