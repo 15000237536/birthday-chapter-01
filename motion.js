@@ -129,7 +129,10 @@
       const h = Math.min(availH * 0.92, availW * 9 / 16);
       return { w: h * 16 / 9, h };
     }
-    return { w: Math.min(availW, availH * 0.75), h: availH };
+    // the tall frame takes the poster's own proportions, so the artwork fills it edge to edge
+    const AR = 1082 / 1454;
+    const w = Math.min(availW, availH * AR);
+    return { w, h: w / AR };
   }
   let mode = "";
   let morphTimer = 0;
@@ -512,21 +515,45 @@
         }
         // 3) the star blooms open into the next chapter (2550–3400ms)
         if (e > 2550) {
+          // the bloom opens all the way and becomes the first frame of chapter 02
           const k = Math.min(1, (e - 2550) / 850);
-          const R = 60 + (Math.max(W, H) * 1.1) * (k * k);
-          const a = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.45);
+          const R = 60 + (Math.hypot(W, H) * 1.25 - 60) * (k * k);
+          const a = 1;
           const bloom = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R);
           bloom.addColorStop(0, `rgba(255,255,255,${a})`); bloom.addColorStop(0.25, `rgba(170,198,255,${a * 0.85})`);
           bloom.addColorStop(0.6, `rgba(22,75,226,${a * 0.5})`); bloom.addColorStop(1, "rgba(3,7,17,0)");
           ctx.fillStyle = bloom; ctx.fillRect(0, 0, W, H);
         }
         if (e < 3400) requestAnimationFrame(frame); else resolve();
-        if (e > 3000 && nextCard.hidden) { nextCard.hidden = false; requestAnimationFrame(() => nextCard.classList.add("is-on")); }
       };
       requestAnimationFrame(frame);
     });
   }
-  next.addEventListener("click", warpOut);
+  // chapter 02 lives in its own folder; warm its files up while the warp plays
+  const CH02 = "chapter-02/";
+  function prefetchCh02() {
+    if (document.querySelector("link[data-ch02]")) return;
+    ["index.html", "ch02.css", "ch02.js", "assets/earth-day.jpg", "assets/earth-night.jpg", "assets/earth-clouds.jpg", "assets/earth-land.jpg", "assets/paper.jpg",
+      innerWidth / innerHeight < 0.85 ? "assets/nebula-mob.webp" : "assets/nebula-desk.webp"].forEach((f) => {
+      const l = document.createElement("link"); l.rel = "prefetch"; l.href = CH02 + f; l.dataset.ch02 = ""; document.head.append(l);
+    });
+  }
+  next.addEventListener("pointerenter", prefetchCh02);
+  next.addEventListener("click", async () => {
+    prefetchCh02();
+    // feathers -> shooting star -> warm light (frame.js); the older star-field warp stays as a fallback
+    if (window.LUFrame) await window.LUFrame.leave(); else await warpOut();
+    if (new URLSearchParams(location.search).has("capture")) return;
+    // the all-in-one file carries chapter 02 inside itself; the website simply opens the next folder
+    if (window.LU_GO_CH02) window.LU_GO_CH02(); else location.href = CH02;
+  });
+  // coming back with the browser's back button: put chapter 01 back the way it was
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted || !body.classList.contains("is-warping")) return;
+    body.classList.remove("is-warping");
+    nextCard.hidden = true; nextCard.classList.remove("is-on");
+    const ctx = warp.getContext("2d"); ctx.clearRect(0, 0, warp.width, warp.height);
+  });
 
   nextCard.querySelector(".next-card__back").addEventListener("click", async () => {
     nextCard.classList.remove("is-on");
