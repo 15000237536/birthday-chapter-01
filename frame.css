@@ -1,0 +1,86 @@
+/* Chapter 01 frame: gilt border, a frame of gold-rimmed clouds, metallic stars, the artwork's gilt mount
+   and drifting feathers. Sits around the original artwork; the artwork itself is never covered. */
+.lu-clouds, .lu-feathers { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.lu-feathers { width: 100%; height: 100%; }
+.lu-cloud { position: absolute; left: 0; top: 0; display: block; max-width: none; opacity: 0; will-change: transform, opacity; user-select: none; -webkit-user-drag: none; }
+
+.lu-stars { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.lu-star { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; opacity: 0; pointer-events: auto; cursor: pointer; will-change: transform, opacity, filter; -webkit-tap-highlight-color: transparent; }
+.lu-star img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.lu-star:focus-visible { outline: 1px dashed rgba(232, 196, 120, .8); outline-offset: 4px; border-radius: 50%; }
+
+/* the gilt mount around the artwork */
+.lu-mount { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; will-change: transform, width, height, opacity; }
+.lu-mount svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.lu-mount b { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: url("assets/frame/gstar-puffy.webp") center / contain no-repeat; }
+.lu-front { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.lu-front img { position: absolute; left: 0; top: 0; max-width: none; opacity: 0; will-change: transform, opacity; }
+.lu-bank { position: absolute; left: 0; top: 0; max-width: none; opacity: 0; pointer-events: none; will-change: transform, opacity; user-select: none; }
+body.has-frame .topline, body.has-frame .bottomline { position: relative; }
+body.has-frame .experience { overflow: hidden; }
+
+/* the artwork as an arched window that dissolves into the night and sinks into the clouds */
+body.has-frame .stage { border-color: transparent; box-shadow: none; background: transparent; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+body.has-frame .scene--hands { background: radial-gradient(ellipse at 50% 51%, rgba(32,73,176,.34), transparent 40%), radial-gradient(ellipse at 50% 50%, #0f1830 0, #070c1a 70%); }
+body.has-frame .scene--poster, body.has-frame .poster-art { background: transparent; }
+.lu-inner { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(ellipse 78% 74% at 50% 56%, transparent 58%, rgba(5, 10, 28, .38) 100%); }
+body.has-frame .scene-label { top: calc(var(--arch, 0px) * .86 + 6px); }
+body.has-frame .scene-label--left { left: 7%; } body.has-frame .scene-label--right { right: 7%; }
+body.has-frame .scene--poster .poster-topline { left: 7%; right: 7%; }
+body.has-frame .stage.is-wide .tap-fallback { bottom: 44px; }
+body.has-frame .stage.is-wide .instruction { bottom: max(58px, 7%); }
+body.has-frame .poster-topline { top: calc(var(--arch, 0px) * .86 + 6px); }
+/* phones: the frame takes the artwork's proportions instead of the whole screen */
+@media (max-width: 760px), (max-aspect-ratio: 21/20) {
+  body.has-frame .stage:not(.is-wide) { width: min(100%, calc((100svh - 230px) * .744)); height: auto; aspect-ratio: 1082 / 1454; }
+  body.has-frame .stage:not(.is-wide) .hands-art { object-fit: cover; object-position: 49.9% 51.4%; }
+  body.has-frame .stage:not(.is-wide) .target { left: 49.9%; top: 51.4%; }
+  body.has-frame .stage:not(.is-wide) .instruction { bottom: 10%; }
+  body.has-frame .stage:not(.is-wide) .tap-fallback { bottom: 10%; }
+}
+
+/* the gilt border round the whole page */
+.lu-border { position: fixed; inset: 0; z-index: 21; pointer-events: none; }
+.lu-border__rule { position: absolute; border: 1px solid rgba(232, 196, 120, .5); clip-path: inset(50% 50% 50% 50%); transition: clip-path 1.4s cubic-bezier(.72, 0, .18, 1); }
+.lu-border__rule--outer { inset: 9px; }
+.lu-border__rule--inner { inset: 14px; border-width: .5px; border-color: rgba(232, 196, 120, .26); transition-delay: .15s; }
+.lu-border.is-on .lu-border__rule { clip-path: inset(0 0 0 0); }
+.lu-border__corner { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; background: url("assets/frame/gstar-puffy.webp") center / contain no-repeat; opacity: 0; transform: scale(0) rotate(-90deg); transition: transform .8s cubic-bezier(.34, 1.56, .64, 1), opacity .4s ease; }
+.lu-border.is-on .lu-border__corner { opacity: 1; transform: none; transition-delay: 1s; }
+.lu-border__corner:nth-of-type(1) { left: 9px; top: 9px; }
+.lu-border__corner:nth-of-type(2) { left: calc(100% - 9px); top: 9px; }
+.lu-border__corner:nth-of-type(3) { left: 9px; top: calc(100% - 9px); }
+.lu-border__corner:nth-of-type(4) { left: calc(100% - 9px); top: calc(100% - 9px); }
+.lu-border__plate { position: absolute; left: 50%; top: 9px; transform: translate(-50%, -50%); padding: 3px 12px; background: #050a18; border: 1px solid rgba(232, 196, 120, .5); font: 500 8.5px/1 var(--mono); letter-spacing: .3em; color: rgba(240, 214, 160, .9); white-space: nowrap; opacity: 0; transition: opacity .8s ease 1.2s; }
+.lu-border__plate--bottom { top: auto; bottom: 9px; transform: translate(-50%, 50%); }
+.lu-border.is-on .lu-border__plate { opacity: 1; }
+
+/* the exit transition */
+.lu-leave { position: fixed; inset: 0; z-index: 96; width: 100%; height: 100%; pointer-events: none; display: none; }
+body.is-leaving .lu-leave { display: block; }
+body.is-leaving .experience { pointer-events: none; }
+
+/* labels on the page read better over the clouds */
+body.has-frame .topline, body.has-frame .bottomline { text-shadow: 0 1px 8px rgba(3, 7, 17, .9); }
+body.has-frame .experience { padding-top: max(24px, clamp(12px, 2vw, 28px)); padding-bottom: max(24px, clamp(12px, 2vw, 28px)); }
+@media (max-width: 700px) {
+  body.has-frame .experience { padding: 48px 22px 46px; }
+  .lu-border__rule--outer { inset: 7px; }
+  .lu-border__rule--inner { inset: 11px; }
+  .lu-border__corner { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .lu-border__corner:nth-of-type(1) { left: 7px; top: 7px; }
+  .lu-border__corner:nth-of-type(2) { left: calc(100% - 7px); top: 7px; }
+  .lu-border__corner:nth-of-type(3) { left: 7px; top: calc(100% - 7px); }
+  .lu-border__corner:nth-of-type(4) { left: calc(100% - 7px); top: calc(100% - 7px); }
+  .lu-border__plate { top: 7px; font-size: 7px; padding: 2px 9px; }
+  .lu-border__plate--bottom { top: auto; bottom: 7px; }
+  .lu-mount b { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lu-border__rule, .lu-border__corner, .lu-border__plate { transition: none; }
+}
+
+/* the artwork's own colour spills into the night around it */
+body.has-frame.is-entered .ambient__img--hands { opacity: .22; }
+body.has-frame.is-revealed .ambient__img--hands { opacity: 0; }
+body.has-frame.is-revealed .ambient__img--poster { opacity: .36; }
