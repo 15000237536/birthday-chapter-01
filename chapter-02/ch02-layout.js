@@ -8,7 +8,8 @@
      bob    上下漂浮幅度      sway 摇摆角度         drift 左右飘移
      speed  漂浮速度          origin 摇摆的支点（top / bottom / center）
      tap    点一下的小动画：rain 下雨 · twinkle 闪烁 · phase 月相 · comet 射出流星 · swing 摆动
-            wave 字母波浪 · shuffle 洗牌 · flip 翻面 · decode 重新解码 · album 打开相册
+            wave 字母波浪 · shuffle 洗牌 · flip 翻面 · decode 重新解码（不写就是轻轻弹一下）
+            照片只在点地球上的城市星星打开的相册里出现
    ===================================================================== */
 window.CH02_LAYOUT = {
   desk: {
@@ -59,7 +60,7 @@ window.CH02_LAYOUT = {
       desk: { x: 1450, y: 380, k: 0.75, t: 2.8 }, mob: { x: 350, y: 300, k: 0.458, t: 2.8 } },
     { id: "oval-label", tap: "flip", type: "img", asset: "oval-label", depth: 0.45, bob: 2.5, sway: 1.2,
       desk: { x: 220, y: 520, rot: -12, t: 2.95 }, mob: { x: 72, y: 716, rot: -14, k: 0.589, t: 3.2 } },
-    { id: "polaroid-1", tap: "album", type: "polaroid", place: 0, depth: 0.55, bob: 3, sway: 1.5,
+    { id: "polaroid-1", type: "polaroid", depth: 0.55, bob: 3, sway: 1.5,
       desk: { x: 330, y: 716, rot: -8, w: 150, t: 3.1 }, mob: { x: 54, y: 560, rot: -10, w: 82, t: 2.95 } },
     { id: "star-3", tap: "twinkle", type: "img", asset: "star-3", depth: 0.8, bob: 3, sway: 9, speed: 0.8, twinkle: true,
       desk: { x: 1120, y: 770, k: 0.833, t: 3.2 }, mob: { x: 280, y: 704, k: 0.708, t: 3.05 } },

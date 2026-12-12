@@ -91,7 +91,7 @@
   const S = {
     vw: 0, vh: 0, dpr: 1, mode: null, D: null, s: 1, ox: 0, oy: 0,
     introT: -1, pre: -1, started: false,
-    lon: 150, tilt: 18, autoK: 1, dragV: 0, lastDrag: -9,
+    lon: 150, tilt: 18, autoK: 1, dragV: 0, lastDrag: -9, kickT: -9,
     zoom: 1, gScale: 1.45, focus: 0,
     mouse: { x: 0, y: 0, tx: 0, ty: 0 },
     scroll: { target: 0, p: 0, prev: 0, v: 0, override: null },
@@ -161,11 +161,9 @@
         el.style.fontSize = L.size + "px";
         it.text = text; it.span = el.firstChild;
       } else if (sp.type === "polaroid") {
-        const place = CFG.places[sp.place] || {};
-        const photo = place.photos && place.photos[0];
+        // decorative only: photos stay inside the albums, which open from the stars on the globe
         el.style.width = L.w + "px"; el.style.fontSize = L.w / 7.5 + "px";
-        el.innerHTML = `<div class="ph">${photo ? `<img src="${esc(photo.src)}" alt="">` : "<span>你们的照片</span>"}</div><div class="cap">${esc(place.name || "[城市名]")}</div>`;
-        el.setAttribute("role", "button"); el.setAttribute("aria-label", `打开相册：${place.name || ""}`);
+        el.innerHTML = `<div class="ph ph--sky"><img class="ph__star" src="${A["star-3"].src}" alt=""></div><div class="cap">NO. 019</div>`;
       }
       stickersEl.append(el);
       els.push(it); byEl.set(el, it);
@@ -969,15 +967,15 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     c.setLineDash([]);
   }
 
-  /* ---------------- hover tag: a polaroid hung on the star ---------------- */
+  /* ---------------- hover tag: a paper luggage tag hung on the star ---------------- */
   function showTag(i) {
     if (album.open || S.introT < 4.5) return;
     if (S.tagI !== i) {
-      const pl = CFG.places[i], ph = pl.photos && pl.photos[0];
-      const img = tagCard.querySelector("img");
-      if (ph) img.setAttribute("src", ph.src); else img.removeAttribute("src");
-      tagCard.querySelector("span").style.display = ph ? "none" : "";
+      preloadPlace(i);
+      const pl = CFG.places[i], n = (pl.photos || []).length;
+      tagCard.querySelector(".tag__en").textContent = `NO. ${String(i + 1).padStart(2, "0")} · ${pl.en || ""}`;
       tagCard.querySelector(".tag__name").textContent = pl.name;
+      tagCard.querySelector(".tag__hint").textContent = n ? `点击打开相册 · ${n} 张照片` : "点击打开相册";
       S.tagT0 = clock.t;
     }
     S.tagI = i; S.tagOut = 0;
@@ -1111,20 +1109,42 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
   }
 
   /* ---------------- album: a little book that flies out of the star ---------------- */
-  const album = { open: false, busy: false, place: -1, mode: "spread", pages: [], leaves: [], k: 0, fly: 0, from: { x: 0, y: 0 }, ui: 0, back: 0, pw: 0, ph: 0, slaps: [] };
+  const album = { open: false, busy: false, place: -1, mode: "spread", pages: [], leaves: [], k: 0, fly: 0, from: { x: 0, y: 0 }, ui: 0, back: 0, pw: 0, ph: 0, slaps: [], bump: -9, gleamT: -9, parts: [], seen: new Set() };
+  const albumFx = $("albumFx"), afx = albumFx.getContext("2d"), bookShadow = $("bookShadow"), albumStage = $("albumStage");
+  // each photo keeps its own shape: wide, tall or a phone screenshot
+  const photoRatio = {};
+  function preloadPlace(i) {
+    const pl = CFG.places[i];
+    for (const ph of pl.photos || []) {
+      if (ph.src in photoRatio) continue;
+      photoRatio[ph.src] = null;
+      const im = new Image();
+      im.onload = () => { photoRatio[ph.src] = clamp(im.naturalWidth / im.naturalHeight, 0.56, 2.2); applyRatios(); };
+      im.src = ph.src;
+    }
+  }
+  function applyRatios() {
+    book.querySelectorAll(".pp[data-src]").forEach((pp) => { const r = photoRatio[pp.dataset.src]; if (r) pp.style.setProperty("--r", r.toFixed(3)); });
+  }
+  // a line only breaks after a comma or a space, never in the middle of a word
+  const phrase = (t) => String(t).split(/(?<=[，,。！？、；\s])/).map((x) => `<span class="seg${/\s$/.test(x) ? " seg--gap" : ""}">${esc(x.trim())}</span>`).join("");
+  // each letter of the last line writes itself in when the page comes into view
+  let wi = 0;
+  const writeIn = (t) => { wi = 0; return t.split(" ").map((w) => `<span class="w">${Array.from(w).map((ch) => `<span class="ch" style="--i:${wi++}">${esc(ch)}</span>`).join("")}</span>`).join(" "); };
   function pagesFor(i) {
     const pl = CFG.places[i];
     const no = String(i + 1).padStart(2, "0");
     const photos = pl.photos && pl.photos.length ? pl.photos : [null, null, null];
     const pages = [];
-    pages.push(`<div class="pg pg--cover"><div class="pg__center"><img class="cover__star" src="${A.pin.src}" alt=""><div class="cover__title">THE WORLD<br>WE SHARED</div><div class="cover__plate">${esc(pl.name)}</div><div class="cover__no">NO. ${no} · ${esc(pl.en || "")}</div></div></div>`);
-    pages.push(`<div class="pg pg--lined"><div class="pg__center"><span class="title__tape">NO. ${no} · ${esc(pl.en || "")}</span><div class="title__name">${esc(pl.name)}</div><div class="title__en">THE WORLD WE SHARED</div><div class="title__date">${esc(pl.date || "")}</div><div class="title__note">${esc(pl.note || "")}</div></div><div class="stamp">THE WORLD<br>WE SHARED<br>✦ 019 ✦</div></div>`);
+    pages.push(`<div class="pg pg--cover"><i class="cover__gleam"></i><div class="pg__center"><img class="cover__star" src="${A.pin.src}" alt=""><div class="cover__title">THE WORLD<br>WE SHARED</div><div class="cover__plate">${esc(pl.name)}</div><div class="cover__no">NO. ${no} · ${esc(pl.en || "")}</div></div></div>`);
+    pages.push(`<div class="pg pg--lined"><div class="pg__center"><span class="title__tape">NO. ${no} · ${esc(pl.en || "")}</span><div class="title__name">${esc(pl.name)}</div><div class="title__en">THE WORLD WE SHARED</div>${pl.date ? `<div class="title__date">${esc(pl.date)}</div>` : ""}<div class="title__note">${phrase(pl.note || "")}</div></div><div class="stamp">THE WORLD<br>WE SHARED<br>✦ 019 ✦</div></div>`);
     photos.forEach((ph, j) => {
-      const rot = (j % 2 ? 2.4 : -2.2) + ((j * 7) % 3) * 0.4;
-      const inner = ph ? `<img src="${esc(ph.src)}" alt="${esc(ph.caption || "")}" loading="lazy">` : `<span>照片待添加<small>PHOTO ${String(j + 1).padStart(2, "0")}</small></span>`;
-      pages.push(`<div class="pg"><figure class="pp" data-photo="${j}" data-rot="${rot}" style="left:11%;top:8%;width:78%;margin:0"><div class="pp__ph" style="aspect-ratio:4/4.5">${inner}</div><figcaption class="pp__cap">${esc((ph && ph.caption) || "")}</figcaption></figure><img class="doodle" src="${A["star-" + ((j % 5) + 1)].src}" style="right:6%;bottom:9%" alt=""><span class="pg__folio">${String(j + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}</span></div>`);
+      const rot = (j % 2 ? 2.2 : -2) + ((j * 7) % 3) * 0.4;
+      const r = ph && photoRatio[ph.src] ? photoRatio[ph.src] : 0.8;
+      const inner = ph ? `<img src="${esc(ph.src)}" alt="${esc(ph.caption || "")}" draggable="false">` : `<span>照片待添加<small>PHOTO ${String(j + 1).padStart(2, "0")}</small></span>`;
+      pages.push(`<div class="pg pg--photo"><figure class="pp" data-photo="${j}" data-rot="${rot}" ${ph ? `data-src="${esc(ph.src)}"` : ""} data-text="${esc((ph && ph.caption) || "")}" style="--r:${r.toFixed(3)}"><div class="pp__ph">${inner}</div><figcaption class="pp__cap"></figcaption></figure><img class="doodle" src="${A["star-" + ((j % 5) + 1)].src}" alt=""><span class="pg__folio">${String(j + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}</span></div>`);
     });
-    return { pages, photos, end: `<div class="pg pg--lined"><div class="pg__center"><div class="end__mark">— ${esc(pl.en || "")} —</div><div class="title__note">${esc(pl.name)}</div><button class="btn end__btn" type="button" data-close>回到地球 ↩</button></div></div>`, back: `<div class="pg pg--cover"></div>` };
+    return { pages, photos, end: `<div class="pg pg--lined"><div class="pg__center"><div class="end__mark">— ${esc(pl.en || "")} —</div><div class="title__note">${esc(pl.name)}</div><div class="end__wait">${writeIn("waiting for new memories with you")}<img class="end__star" src="${A["star-3"].src}" alt=""></div><button class="btn end__btn" type="button" data-close>回到地球 ↩</button></div></div>`, back: `<div class="pg pg--cover"></div>` };
   }
   function buildBook() {
     const { pages, end, back } = pagesFor(album.place);
@@ -1145,10 +1165,10 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
       el.className = "leaf";
       el.innerHTML = `<div class="face face--front">${f}</div><div class="face face--back">${b}</div>`;
       book.append(el);
-      return { el, ang: i < album.k ? -180 : 0, i };
+      return { el, ang: i < album.k ? -180 : 0, i, flipDir: 0 };
     });
-    album.max = album.mode === "spread" ? album.leaves.length - 1 : album.leaves.length - 1;
-    book.querySelectorAll(".pp").forEach((pp) => { pp.style.opacity = 0; });
+    album.max = album.leaves.length - 1;
+    book.querySelectorAll(".pp").forEach((pp) => { if (!album.seen.has(pp.dataset.src || pp.dataset.photo)) pp.style.opacity = 0; else finishPhoto(pp); });
     layoutBook(false);
   }
   function layoutBook(rebuildIfChanged) {
@@ -1164,32 +1184,61 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     else { ph = Math.min(vh * 0.74, 640); pw = ph * 0.74; if (pw * 2 > vw * 0.88) { pw = vw * 0.44; ph = pw / 0.74; } }
     album.pw = pw; album.ph = ph;
     book.style.setProperty("--pw", pw + "px"); book.style.setProperty("--ph", ph + "px");
+    albumFx.width = Math.round(vw * S.dpr); albumFx.height = Math.round(vh * S.dpr);
   }
+  // photos arrive like polaroids: tape first, then the print, which develops; the words write themselves underneath
   function slapPage(leafIdx, side) {
     const leaf = album.leaves[leafIdx];
     if (!leaf) return;
     const face = leaf.el.querySelector(side === "back" ? ".face--back" : ".face--front");
-    face.querySelectorAll(".pp").forEach((pp, j) => album.slaps.push({ pp, t0: clock.t + 0.35 + j * 0.12 }));
+    face.querySelectorAll(".end__wait").forEach((el) => el.classList.add("is-on"));
+    face.querySelectorAll(".pp").forEach((pp, j) => {
+      const key = pp.dataset.src || pp.dataset.photo;
+      if (album.seen.has(key)) { finishPhoto(pp); return; }
+      album.seen.add(key);
+      album.slaps.push({ pp, img: pp.querySelector("img"), cap: pp.querySelector(".pp__cap"), text: pp.dataset.text || "", t0: clock.t + 0.3 + j * 0.15 });
+    });
+  }
+  function finishPhoto(pp) {
+    pp.style.opacity = 1; pp.style.transform = `rotate(${pp.dataset.rot || 0}deg)`; pp.style.setProperty("--tape", 1);
+    const img = pp.querySelector("img"); if (img) img.style.filter = "";
+    pp.querySelector(".pp__cap").textContent = pp.dataset.text || "";
   }
   function visiblePages() {
     const k = album.k;
     if (album.mode === "spread") { slapPage(k - 1, "back"); slapPage(k, "front"); }
     else slapPage(k, "front");
   }
-  function flipTo(k) {
+  function sparkleAt(x, y, n, spread, gold = true) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = (0.3 + Math.random()) * spread;
+      album.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spread * 0.3, t0: clock.t, life: 0.7 + Math.random() * 0.6, s: 5 + Math.random() * 9, blue: !gold && Math.random() < 0.5 });
+    }
+  }
+  function flipLanded(dir) {
+    const r = book.getBoundingClientRect();
+    const x = dir > 0 ? (album.mode === "spread" ? r.left + r.width * 0.25 : r.left + r.width * 0.5) : r.left + r.width * 0.75;
+    sparkleAt(x, r.top + r.height * 0.92, 6, 50);
+  }
+  function animateLeaf(leaf, to, dur, delay, easing) {
+    const a0 = leaf.ang;
+    const tok = (leaf.tok = (leaf.tok || 0) + 1);
+    leaf.flipping = true; leaf.flipDir = to < a0 ? 1 : -1;
+    return tween({ dur, delay, ease: easing || ease.inOut3, on: (v) => { if (leaf.tok === tok) leaf.ang = lerp(a0, to, v); } })
+      .then(() => { if (leaf.tok === tok) { leaf.flipping = false; leaf.ang = to; flipLanded(leaf.flipDir); } });
+  }
+  function flipTo(k, opts = {}) {
     k = clamp(k, 0, album.max);
     const from = album.k;
     if (k === from) return Promise.resolve();
     album.k = k;
-    const jobs = [];
+    album.bump = clock.t;
     const dir = k > from ? 1 : -1;
     const list = dir > 0 ? album.leaves.slice(from, k) : album.leaves.slice(k, from).reverse();
-    list.forEach((leaf, n) => {
-      const a0 = leaf.ang, a1 = dir > 0 ? -180 : 0;
-      const tok = (leaf.tok = (leaf.tok || 0) + 1);
-      leaf.flipping = true;
-      const dur = (reduce ? 0.3 : 0.95) * Math.max(0.35, Math.abs(a1 - a0) / 180);
-      jobs.push(tween({ dur, delay: n * 0.12, ease: ease.inOut3, on: (v) => { if (leaf.tok === tok) leaf.ang = lerp(a0, a1, v); } }).then(() => { if (leaf.tok === tok) leaf.flipping = false; }));
+    const jobs = list.map((leaf, n) => {
+      const to = dir > 0 ? -180 : 0;
+      const dur = (reduce ? 0.3 : opts.dur || 1.0) * Math.max(0.35, Math.abs(to - leaf.ang) / 180);
+      return animateLeaf(leaf, to, dur, n * 0.12, opts.ease);
     });
     visiblePages();
     updateAlbumUi();
@@ -1202,10 +1251,13 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
   }
   async function openAlbum(i) {
     if (album.open || album.busy || S.introT < 4.3 || S.a > 0.3) return;
-    album.busy = true; album.open = true; album.pendingClose = false; album.place = i; album.k = 0; album.fly = 0; album.ui = 0; album.back = 0; album.slaps = [];
+    album.busy = true; album.open = true; album.pendingClose = false; album.place = i; album.k = 0; album.fly = 0; album.ui = 0; album.back = 0; album.slaps = []; album.parts = []; album.seen = new Set();
     hideTag(); setCursor(null);
+    preloadPlace(i);
     body.classList.add("is-locked");
     const pl = CFG.places[i];
+    const star = pinScreen(i);
+    album.from = { x: star.x, y: star.y };
     const lon0 = S.lon, tilt0 = S.tilt, dLon = wrap180(pl.lon - lon0), tilt1 = clamp(pl.lat, -15, 45);
     S.autoK = 0; S.dragV = 0;
     tween({ dur: 0.9, ease: ease.inOut3, on: (v) => { S.lon = lon0 + dLon * v; S.tilt = lerp(tilt0, tilt1, v); } });
@@ -1213,15 +1265,118 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     albumEl.hidden = false;
     buildBook();
     updateAlbumUi();
-    await wait(0.35);
-    const E = S.D.earth;
-    album.from = { x: S.ox + E.x * S.s, y: S.oy + E.y * S.s };
-    tween({ dur: 0.5, on: (v) => { album.back = v; } });
-    await tween({ dur: reduce ? 0.3 : 0.8, ease: (p) => ease.back(p, 1.25), on: (v) => { album.fly = v; } });
+    spawnBurst(star.x, star.y);
+    await wait(0.25);
+    tween({ dur: 0.55, on: (v) => { album.back = v; } });
+    // the book leaves the star in an arc, turning to face us
+    await tween({ dur: reduce ? 0.3 : 0.95, ease: (p) => ease.back(p, 1.2), on: (v) => { album.fly = v; } });
+    const r = book.getBoundingClientRect();
+    sparkleAt(r.left + r.width * 0.75, r.top + r.height * 0.5, 18, 120);
+    album.gleamT = clock.t;
     tween({ dur: 0.4, on: (v) => { album.ui = v; } });
-    await flipTo(1);
+    await wait(reduce ? 0.05 : 0.45);
+    // the cover swings open with a little overshoot
+    await flipTo(1, { dur: 1.15, ease: (p) => ease.back(p, 1.15) });
     album.busy = false;
     if (album.pendingClose) { album.pendingClose = false; closeAlbum(); }
+  }
+  // "回到地球": the pages riffle shut, the book folds into a point of light,
+  // and flies home to its city as a shooting star; the star lands, the world breathes in
+  async function goHome() {
+    if (!album.open || album.busy) return;
+    album.busy = true; album.pendingClose = false;
+    closeLightbox(true);
+    tween({ dur: 0.3, from: album.ui, to: 0, on: (v) => { album.ui = v; } });
+    const n = album.k;
+    if (n > 0) {
+      const gap = Math.min(0.085, 0.75 / n);
+      const jobs = album.leaves.slice(0, n).reverse().map((leaf, j) => animateLeaf(leaf, 0, reduce ? 0.25 : 0.62, j * gap, ease.inOut3));
+      album.k = 0; updateAlbumUi();
+      await Promise.all(jobs);
+    }
+    album.bump = clock.t;
+    let r = album.leaves[0].el.getBoundingClientRect();
+    sparkleAt(r.left + r.width / 2, r.bottom - 6, 10, 55);
+    await wait(reduce ? 0.1 : 0.4);
+    r = album.leaves[0].el.getBoundingClientRect();
+    album.home = { phase: 1, k: 0, u: 0, c0: [r.left + r.width / 2, r.top + r.height / 2], t1: 0, t2: 0, at: null };
+    await tween({ dur: reduce ? 0.2 : 0.6, ease: ease.in3, on: (v) => { album.home.k = v; } });
+    album.home.phase = 2; album.home.t1 = clock.t;
+    tween({ dur: 1.15, delay: 0.1, on: (v) => { album.back = 1 - v; } });
+    tween({ dur: 1.4, from: S.focus, to: 0, ease: ease.inOut3, on: (v) => { S.focus = v; } });
+    await tween({ dur: reduce ? 0.4 : 1.6, ease: (q) => q * q * (3 - 2 * q) * 0.35 + q * q * 0.65, on: (v) => { album.home.u = v; } });
+    const p = pinScreen(album.place);
+    album.home.phase = 3; album.home.t2 = clock.t; album.home.at = [p.x, p.y];
+    spawnBurst(p.x, p.y); S.kickT = clock.t;
+    sparkleAt(p.x, p.y, 18, 95);
+    albumEl.style.pointerEvents = "none";
+    tween({ dur: 0.4, from: album.fly, to: 0, on: (v) => { album.fly = v; } });
+    await wait(1.1);
+    albumEl.hidden = true; albumEl.style.pointerEvents = ""; book.textContent = "";
+    body.classList.remove("is-locked");
+    album.home = null; album.open = false; album.busy = false; album.pendingClose = false; album.place = -1;
+    S.lastDrag = clock.t;
+  }
+  function drawHome(c, t) {
+    const h = album.home;
+    if (!h) return;
+    const k = clamp(Math.min(S.vw, S.vh) / 720, 0.65, 1.5);
+    const lift = S.vh * 0.035;
+    const from = [h.c0[0], h.c0[1] - lift * (h.phase === 1 ? h.k : 1)];
+    const glow = (x, y, R, a) => {
+      if (a <= 0.001) return;
+      const g = c.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(255,252,238,${a})`); g.addColorStop(0.3, `rgba(255,232,180,${0.75 * a})`); g.addColorStop(1, "rgba(250,210,140,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    };
+    const star = (x, y, R, rot, a) => {
+      if (!window.LUComet || a <= 0.001) return;
+      c.globalAlpha = a;
+      window.LUComet.star4(c, x, y, R, rot, "#fffaf0");
+      window.LUComet.star4(c, x, y, R * 0.55, rot + Math.PI / 4, "#ffe2a8");
+      c.globalAlpha = 1;
+    };
+    if (h.phase === 1) {
+      // the shut book gathers into a light
+      glow(from[0], from[1], lerp(30, 150, h.k) * k, h.k * 0.95);
+      star(from[0], from[1], lerp(6, 34, h.k) * k, h.k * 2.2, smooth(0.35, 1, h.k));
+      return;
+    }
+    const to = pinScreen(album.place);
+    const T = h.phase === 3 ? h.at : [to.x, to.y];
+    // a wide swing: up and out to one side, round, and down onto the city like a homing star
+    const side = T[0] >= S.vw / 2 ? 1 : -1;
+    const P1 = [from[0] + side * S.vw * 0.46, from[1] - S.vh * 0.62];
+    const P2 = [T[0] + side * S.vw * 0.62, T[1] + S.vh * 0.12];
+    const fn = (u) => { const v = 1 - u, a = v * v * v, b = 3 * v * v * u, cc = 3 * v * u * u, d = u * u * u; return [a * from[0] + b * P1[0] + cc * P2[0] + d * T[0], a * from[1] + b * P1[1] + cc * P2[1] + d * T[1]]; };
+    if (h.phase === 2) {
+      const q = clamp((t - h.t1) / 0.5);
+      glow(from[0], from[1], 150 * k * (1 + q * 0.6), 0.95 * (1 - q) ** 2);
+      if (window.LUComet) {
+        const u = h.u;
+        const pts = window.LUComet.trail(fn, u, 0.34 * Math.min(1, u * 2.2 + 0.08), 40);
+        const head = fn(u);
+        glow(head[0], head[1], 70 * k, 0.35);
+        window.LUComet.draw(c, pts.length > 1 ? pts : [head, fn(Math.max(0, u - 0.01))], { scale: k * lerp(1.15, 0.6, u * u), alpha: 1, t: t, seed: 19 });
+      }
+      return;
+    }
+    // phase 3: it lands; the tail catches up, a flash, two rings
+    const q = (t - h.t2);
+    if (window.LUComet && q < 0.35) {
+      const len = 0.34 * (1 - q / 0.35);
+      const pts = window.LUComet.trail(fn, 1, Math.max(0.02, len), 24);
+      if (pts.length > 1) window.LUComet.draw(c, pts, { scale: k * 0.6, alpha: 1 - q / 0.35, t: t, seed: 19 });
+    }
+    glow(T[0], T[1], (40 + 260 * ease.out3(clamp(q / 0.8))) * k, 0.9 * (1 - clamp(q / 0.8)) ** 1.6);
+    [[0, 150], [0.14, 100]].forEach(([d, R]) => {
+      const rq = clamp((q - d) / 0.85);
+      if (rq <= 0 || rq >= 1) return;
+      c.strokeStyle = `rgba(255,226,160,${(1 - rq) * 0.9})`;
+      c.lineWidth = (3.2 - 2.4 * rq) * k;
+      c.beginPath(); c.arc(T[0], T[1], (10 + R * ease.out3(rq)) * k, 0, TAU); c.stroke();
+    });
+    star(T[0], T[1], (18 + 26 * Math.sin(Math.PI * clamp(q / 0.6))) * k, q * 3, 1 - clamp((q - 0.3) / 0.5));
   }
   async function closeAlbum() {
     if (!album.open) return;
@@ -1232,9 +1387,10 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     const E = S.D.earth;
     const p = pinScreen(album.place);
     album.from = p.z > 0 ? { x: p.x, y: p.y } : { x: S.ox + E.x * S.s, y: S.oy + E.y * S.s };
-    tween({ dur: 0.6, delay: 0.15, from: 1, to: 0, on: (v) => { album.back = v; } });
-    tween({ dur: 0.9, delay: 0.2, from: S.focus, to: 0, ease: ease.inOut3, on: (v) => { S.focus = v; } });
-    await tween({ dur: 0.55, from: 1, to: 0, ease: ease.in3, on: (v) => { album.fly = v; } });
+    tween({ dur: 0.6, delay: 0.2, from: 1, to: 0, on: (v) => { album.back = v; } });
+    tween({ dur: 0.9, delay: 0.25, from: S.focus, to: 0, ease: ease.inOut3, on: (v) => { S.focus = v; } });
+    await tween({ dur: 0.7, from: 1, to: 0, ease: ease.in3, on: (v) => { album.fly = v; } });
+    spawnBurst(album.from.x, album.from.y);
     albumEl.hidden = true; book.textContent = "";
     body.classList.remove("is-locked");
     album.open = false; album.busy = false; album.place = -1;
@@ -1246,39 +1402,82 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     albumNav.style.opacity = album.ui.toFixed(3);
     albumClose.style.opacity = album.ui.toFixed(3);
     albumNav.style.pointerEvents = albumClose.style.pointerEvents = album.ui > 0.5 ? "auto" : "none";
-    const f = album.fly;
+    const f = album.fly, fc = clamp(f);
     const cx = S.vw / 2, cy = S.vh * 0.47;
     const pw = album.pw;
     const shift = album.mode === "spread" ? lerp(-pw / 2, 0, clamp(Math.min(-album.leaves[0].ang, 180) / 180)) : -pw / 2;
-    const x = lerp(album.from.x - cx, 0, f) + shift * clamp(f);
-    const y = lerp(album.from.y - cy, 0, f) + Math.sin(t * 1.1) * 3 * f;
-    const sc = lerp(0.05, 1, f);
-    const rz = lerp(-18, -1.2 + Math.sin(t * 0.7) * 0.4, clamp(f));
+    const bt = t - album.bump;
+    const bump = bt < 1.2 ? Math.sin(bt * 14) * Math.exp(-bt * 5) : 0;
+    // an arc from the star to the middle of the screen
+    const x = lerp(album.from.x - cx, 0, fc) + shift * fc;
+    const y = lerp(album.from.y - cy, 0, fc) - Math.sin(Math.PI * fc) * S.vh * 0.16 + Math.sin(t * 1.1) * 3 * fc + bump * 6;
+    const sc = Math.max(0.02, lerp(0.04, 1, f));
+    const ryIn = lerp(75, 0, ease.out3(fc));
+    const rz = lerp(-24, -1.2 + Math.sin(t * 0.7) * 0.4, fc) + bump * 0.8;
     const rx = 9 - S.mouse.y * 3, ry = S.mouse.x * 4;
-    book.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotateX(${(rx * f).toFixed(2)}deg) rotateY(${(ry * f).toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-    book.style.opacity = clamp(f * 4).toFixed(3);
+    const hk = album.home ? (album.home.phase === 1 ? album.home.k : 1) : 0;
+    const m = lerp(1, 0.04, hk);
+    const hx = x + (pw / 2) * sc * (1 - m), hy = y - S.vh * 0.035 * hk;
+    book.style.transform = `translate3d(${hx.toFixed(1)}px,${hy.toFixed(1)}px,0) rotateX(${(rx * fc * (1 - hk)).toFixed(2)}deg) rotateY(${(ry * fc + ryIn).toFixed(2)}deg) rotateZ(${(rz + hk * 28).toFixed(2)}deg) scale(${(sc * m).toFixed(4)})`;
+    book.style.opacity = (clamp(f * 4) * (1 - smooth(0.55, 0.95, hk))).toFixed(3);
+    book.style.setProperty("--gleam", clamp((t - album.gleamT) / 0.7).toFixed(3));
+    bookShadow.style.transform = `translate3d(${(x + shift * 0 - 0).toFixed(1)}px,${(y + album.ph * 0.5 * sc + 18).toFixed(1)}px,0) scale(${(sc * (0.6 + 0.4 * fc)).toFixed(3)},${(sc * (0.6 + 0.4 * fc) * (1 - bump * 0.08)).toFixed(3)})`;
+    bookShadow.style.opacity = (0.55 * fc * (1 - smooth(0, 0.5, hk))).toFixed(3);
+    bookShadow.style.width = (album.mode === "spread" ? pw * 2 * clamp(0.5 + Math.min(-album.leaves[0].ang, 180) / 360) : pw) + "px";
     const n = album.leaves.length;
     album.leaves.forEach((leaf, i) => {
       const a = leaf.ang;
       const flipped = a < -90;
-      leaf.el.style.transform = `rotateY(${a.toFixed(2)}deg)`;
+      const bend = Math.sin(clamp(-a / 180) * Math.PI);
+      const curl = leaf.flipping ? bend : 0;
+      // while it turns, the page bends a little and lifts off the book
+      leaf.el.style.transform = `rotateY(${a.toFixed(2)}deg) translateZ(${(curl * 22).toFixed(1)}px) skewY(${(curl * -3 * (leaf.flipDir || 1)).toFixed(2)}deg)`;
       leaf.el.style.zIndex = leaf.flipping ? 500 : flipped ? i + 1 : n - i + 1;
       leaf.el.style.setProperty("--shade", Math.sin(-a * DEG).toFixed(3));
       if (album.mode === "single") leaf.el.style.opacity = (1 - smooth(95, 165, -a)).toFixed(3);
     });
     album.slaps = album.slaps.filter((sl) => {
-      const q = clamp((t - sl.t0) / 0.5);
+      const tt = t - sl.t0;
+      if (tt < 0) return true;
+      const tape = ease.back(clamp(tt / 0.3), 2);
+      const q = clamp((tt - 0.12) / 0.5);
       const rot = parseFloat(sl.pp.dataset.rot || 0);
+      sl.pp.style.setProperty("--tape", tape.toFixed(3));
       sl.pp.style.opacity = clamp(q * 4).toFixed(3);
-      sl.pp.style.transform = `rotate(${(rot + 9 * (1 - ease.out3(q))).toFixed(2)}deg) scale(${(1.35 - 0.35 * ease.back(q, 1.6)).toFixed(4)})`;
-      return q < 1;
+      sl.pp.style.transform = `translateY(${(-24 * (1 - ease.out3(q))).toFixed(1)}px) rotate(${(rot + 10 * (1 - ease.out3(q))).toFixed(2)}deg) scale(${(1.3 - 0.3 * ease.back(q, 1.6)).toFixed(4)})`;
+      // the print develops like a polaroid
+      const dv = smooth(0.35, 1.5, tt);
+      if (sl.img) sl.img.style.filter = dv >= 1 ? "" : `brightness(${(1 + 0.9 * (1 - dv)).toFixed(3)}) saturate(${dv.toFixed(3)}) contrast(${(0.72 + 0.28 * dv).toFixed(3)}) sepia(${(0.35 * (1 - dv)).toFixed(3)})`;
+      // and the words write themselves underneath
+      const chars = Array.from(sl.text);
+      const ct = clamp((tt - 0.9) / Math.max(0.3, chars.length * 0.045));
+      sl.cap.textContent = chars.slice(0, Math.ceil(chars.length * ct)).join("");
+      return tt < Math.max(1.6, 0.9 + chars.length * 0.045 + 0.1);
     });
+    // sparkles over the album
+    const c = afx;
+    c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    c.clearRect(0, 0, S.vw, S.vh);
+    drawHome(c, t);
+    const sg = imgs[A.sparkle.src], sb = imgs[A["sparkle-blue"].src];
+    album.parts = album.parts.filter((p) => {
+      const q = (t - p.t0) / p.life;
+      if (q >= 1) return false;
+      const k = ease.out3(q);
+      const px = p.x + p.vx * k, py = p.y + p.vy * k + 40 * q * q;
+      const w = p.s * (1 - q * 0.5) * 2.4;
+      c.globalAlpha = Math.sin(Math.PI * q);
+      const im = p.blue ? sb : sg;
+      if (im) c.drawImage(im, px - w / 2, py - w / 2, w, w);
+      return true;
+    });
+    c.globalAlpha = 1;
   }
   function openLightbox(pp) {
     const img = pp.querySelector("img");
-    if (!img) { album.slaps.push({ pp, t0: clock.t }); return; }
+    if (!img) { album.slaps.push({ pp, img: null, cap: pp.querySelector(".pp__cap"), text: pp.dataset.text || "", t0: clock.t }); return; }
     lightboxImg.src = img.src;
-    lightboxCap.textContent = pp.querySelector(".pp__cap").textContent;
+    lightboxCap.textContent = pp.dataset.text || "";
     lightbox.hidden = false;
     const r0 = img.getBoundingClientRect();
     const r1 = lightboxImg.getBoundingClientRect();
@@ -1295,34 +1494,77 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     tween({ dur: 0.3, from: 1, to: 0, on: (v) => { lightbox.style.opacity = v.toFixed(3); } }).then(() => { lightbox.hidden = true; });
   }
 
-  albumPrev.addEventListener("click", () => flipTo(album.k - 1));
-  albumNext.addEventListener("click", () => flipTo(album.k + 1));
+  albumPrev.addEventListener("click", () => { if (!album.busy) flipTo(album.k - 1); });
+  albumNext.addEventListener("click", () => { if (!album.busy) flipTo(album.k + 1); });
   albumClose.addEventListener("click", closeAlbum);
+  book.addEventListener("click", (e) => { if (e.detail === 0 && e.target.closest("[data-close]")) goHome(); });
   albumBackdrop.addEventListener("click", closeAlbum);
   lightbox.addEventListener("click", () => closeLightbox(false));
-  let swipe = null;
-  $("albumStage").addEventListener("pointerdown", (e) => { swipe = { x: e.clientX, y: e.clientY, t: clock.t }; });
-  $("albumStage").addEventListener("pointerup", (e) => {
-    if (!swipe) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    const closeBtn = e.target.closest("[data-close]");
+  // pages follow the finger: drag left to turn forward, right to turn back
+  let pd = null;
+  albumStage.addEventListener("pointerdown", (e) => {
+    if (!album.open || album.fly < 0.9) return;
+    pd = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, tm: performance.now(), v: 0, dir: 0, leaf: null, moved: false, p: 0 };
+  });
+  albumStage.addEventListener("pointermove", (e) => {
+    if (!pd || e.pointerId !== pd.id) return;
+    const dx = e.clientX - pd.x0, dy = e.clientY - pd.y0;
+    if (!pd.dir) {
+      if (Math.hypot(dx, dy) > 10) pd.moved = true;
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) || album.busy || !lightbox.hidden) return;
+      const dir = dx < 0 ? 1 : -1;
+      if ((dir > 0 && album.k >= album.max) || (dir < 0 && album.k <= 0)) return;
+      const leaf = dir > 0 ? album.leaves[album.k] : album.leaves[album.k - 1];
+      if (!leaf || leaf.flipping) return;
+      pd.dir = dir; pd.leaf = leaf; pd.a0 = leaf.ang;
+      // let the pages underneath come alive before the turning page uncovers them
+      const k = album.k + dir;
+      if (album.mode === "spread") { slapPage(k - 1, "back"); slapPage(k, "front"); } else slapPage(k, "front");
+      leaf.tok = (leaf.tok || 0) + 1; leaf.flipping = true; leaf.flipDir = dir;
+      try { albumStage.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    const now = performance.now();
+    pd.v = lerp(pd.v, (e.clientX - pd.x) / Math.max(8, now - pd.tm), 0.5); pd.x = e.clientX; pd.tm = now;
+    pd.p = clamp(Math.abs(dx) / (album.pw * 1.15));
+    pd.leaf.ang = pd.dir > 0 ? -180 * pd.p : -180 + 180 * pd.p;
+  });
+  const endPageDrag = (e) => {
+    if (!pd || e.pointerId !== pd.id) return;
+    const d = pd; pd = null;
+    if (d.dir && d.leaf) {
+      const fling = d.dir > 0 ? d.v < -0.5 : d.v > 0.5;
+      const done = d.p > 0.35 || fling;
+      const leaf = d.leaf;
+      if (done) {
+        album.k += d.dir; album.bump = clock.t;
+        animateLeaf(leaf, d.dir > 0 ? -180 : 0, 0.55 * (1 - d.p) + 0.2, 0, ease.out3);
+        visiblePages(); updateAlbumUi();
+      } else {
+        animateLeaf(leaf, d.a0, 0.35, 0, ease.out3);
+      }
+      return;
+    }
+    if (e.type !== "pointerup" || d.moved || album.busy) return;
+    // a tap: open a photo, close from the last page, or turn by tapping a side
+    // on tilted 3D pages the browser sometimes hands the tap to the page behind the button, so check by position too
+    const endBtn = album.k === album.max ? book.querySelector("[data-close]") : null;
+    const br = endBtn && endBtn.getBoundingClientRect();
+    const closeBtn = e.target.closest("[data-close]") || (br && e.clientX >= br.left - 6 && e.clientX <= br.right + 6 && e.clientY >= br.top - 6 && e.clientY <= br.bottom + 6 ? endBtn : null);
     const pp = e.target.closest(".pp");
-    swipe = null;
-    if (closeBtn) { closeAlbum(); return; }
-    if (pp && Math.hypot(dx, dy) < 12 && album.fly > 0.9) { openLightbox(pp); return; }
-    if (album.busy) return;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { flipTo(album.k + (dx < 0 ? 1 : -1)); return; }
+    if (closeBtn) { goHome(); return; }
     if (pp) { openLightbox(pp); return; }
     if (!e.target.closest(".book")) { closeAlbum(); return; }
     const r = book.getBoundingClientRect();
     if (album.mode === "spread" && album.k > 0) flipTo(album.k + (e.clientX > r.left + r.width / 2 ? 1 : -1));
     else flipTo(album.k + 1);
-  });
+  };
+  albumStage.addEventListener("pointerup", endPageDrag);
+  albumStage.addEventListener("pointercancel", endPageDrag);
   addEventListener("keydown", (e) => {
     if (!album.open) return;
     if (e.key === "Escape") { if (!lightbox.hidden) closeLightbox(false); else closeAlbum(); }
-    if (e.key === "ArrowRight") flipTo(album.k + 1);
-    if (e.key === "ArrowLeft") flipTo(album.k - 1);
+    if (e.key === "ArrowRight" && !album.busy) flipTo(album.k + 1);
+    if (e.key === "ArrowLeft" && !album.busy) flipTo(album.k - 1);
   });
 
   /* ---------------- input: spin the globe, drag or boop stickers, parallax ---------------- */
@@ -1474,7 +1716,8 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     // camera
     const it = S.introT;
     S.gScale = it < 0 ? 0.2 : 0.2 + 0.8 * ease.back(clamp(it / 0.85), 1.5);
-    S.zoom = 1 + 0.45 * S.a + S.d * S.d * 7.5 + S.focus * 0.12;
+    const kt = clock.t - S.kickT, kick = kt < 1.6 ? Math.sin(kt * 9) * Math.exp(-kt * 4.2) : 0;
+    S.zoom = 1 + 0.45 * S.a + S.d * S.d * 7.5 + S.focus * 0.12 + kick * 0.045;
   }
   function render() {
     const t = clock.t;
@@ -1563,6 +1806,7 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     scroll(p) { S.scroll.override = p; },
     open: (i) => openAlbum(i),
     close: () => closeAlbum(),
+    home: () => goHome(),
     next: () => flipTo(album.k + 1),
     prev: () => flipTo(album.k - 1),
     hover: (i) => (i == null ? hideTag() : showTag(i)),
@@ -1570,6 +1814,7 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
     drag(dx) { S.dragV = dx; S.lastDrag = clock.t; S.autoK = 0; },
     boop(id) { const it = els.find((e) => e.sp.id === id); if (it) it.boop = clock.t; },
     tap(id) { const it = els.find((e) => e.sp.id === id); if (it) act(it); },
+    pageDrag(p, dir = 1) { const leaf = dir > 0 ? album.leaves[album.k] : album.leaves[album.k - 1]; if (!leaf) return; if (!leaf.flipping) { const k = album.k + dir; if (album.mode === "spread") { slapPage(k - 1, "back"); slapPage(k, "front"); } else slapPage(k, "front"); } leaf.tok = (leaf.tok || 0) + 1; leaf.flipping = true; leaf.flipDir = dir; leaf.ang = dir > 0 ? -180 * p : -180 + 180 * p; },
     burst(x, y) { spawnBurst(x, y); },
     state: S,
     get els() { return els; },

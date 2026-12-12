@@ -36,8 +36,10 @@
     <div class="tag" id="tag" aria-hidden="true">
       <svg class="tag__line" id="tagLine"><line x1="0" y1="0" x2="0" y2="0"/></svg>
       <div class="tag__card" id="tagCard">
-        <div class="tag__photo"><img alt=""><span>你们的照片</span></div>
-        <div class="tag__name"></div>
+        <i class="tag__hole"></i>
+        <span class="tag__en"></span>
+        <strong class="tag__name"></strong>
+        <span class="tag__hint"></span>
       </div>
     </div>
     <div class="vignette" aria-hidden="true"></div>
@@ -81,8 +83,10 @@
   <div class="album" id="album" hidden>
     <div class="album__backdrop" id="albumBackdrop"></div>
     <div class="album__stage" id="albumStage">
+      <div class="book__shadow" id="bookShadow"></div>
       <div class="book" id="book"></div>
     </div>
+    <canvas class="album__fx" id="albumFx" aria-hidden="true"></canvas>
     <button class="album__close btn" type="button" id="albumClose">CLOSE ×</button>
     <div class="album__nav" id="albumNav">
       <button class="album__arrow" type="button" id="albumPrev" aria-label="上一页">‹</button>
