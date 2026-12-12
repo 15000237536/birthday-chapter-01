@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18254c">
+  <meta name="description" content="Chapter 02 — The World We Shared">
+  <title>Happy 19th Birthday — Chapter 02</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <!-- fonts load without blocking the page (jsdelivr also works where Google Fonts is blocked) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-mono/400.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-mono/500.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk/500.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk/700.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc/500.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc/700.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat/500.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat/600.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ch02.css">
+</head>
+<body class="is-loading">
+  <!-- the page scrolls through this track; the stage itself stays fixed -->
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <main class="stage" id="stage" aria-label="Chapter 02 · The World We Shared">
+    <div class="paper" aria-hidden="true"></div>
+    <canvas class="layer-canvas" id="sky" aria-hidden="true"></canvas>
+    <div class="marquee" id="marquee" aria-hidden="true"><span></span></div>
+    <img class="nebula" id="nebula" alt="" aria-hidden="true">
+    <canvas class="layer-canvas" id="mid" aria-hidden="true"></canvas>
+    <canvas class="globe" id="globe" aria-label="可以拖动旋转的地球"></canvas>
+    <canvas class="layer-canvas" id="front" aria-hidden="true"></canvas>
+    <div class="pins" id="pins"></div>
+    <div class="stickers" id="stickers"></div>
+    <canvas class="layer-canvas" id="pop" aria-hidden="true"></canvas>
+    <div class="tag" id="tag" aria-hidden="true">
+      <svg class="tag__line" id="tagLine"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+      <div class="tag__card" id="tagCard">
+        <div class="tag__photo"><img alt=""><span>你们的照片</span></div>
+        <div class="tag__name"></div>
+      </div>
+    </div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="frame" id="frame" aria-hidden="true"><i class="frame__rule frame__rule--outer"></i><i class="frame__rule frame__rule--inner"></i><b class="frame__corner"></b><b class="frame__corner"></b><b class="frame__corner"></b><b class="frame__corner"></b></div>
+    <div class="grain" id="grain" aria-hidden="true"></div>
+    <nav class="hud" id="hud">
+      <a class="hud__back" id="hudBack" href="../">← 01</a>
+      <span class="hud__mid" id="hudMid">THE WORLD WE SHARED</span>
+      <span class="hud__count" id="hudCount">02 / 019</span>
+    </nav>
+    <div class="scroll-hint" id="scrollHint" aria-hidden="true"><span>SCROLL</span><i></i></div>
+  </main>
+
+  <!-- end of chapter: the next world -->
+  <section class="next" id="next" aria-hidden="true">
+    <div class="next__card">
+      <span class="next__tape">03 / OUR LITTLE UNIVERSE</span>
+      <svg class="next__house" viewBox="0 0 160 120" aria-hidden="true">
+        <path d="M18 104 H142 M32 104 V58 L80 22 L128 58 V104 M24 64 L80 22 L136 64" />
+        <rect class="win" x="66" y="62" width="28" height="24" rx="2" />
+        <path d="M80 62 V86 M66 74 H94" />
+        <circle class="moon" cx="134" cy="22" r="7" />
+      </svg>
+      <h2 class="next__title">我们的小宇宙</h2>
+      <p class="next__sub">庭院 · 房子 · 桌上的一封信 — 正在制作中</p>
+      <div class="next__actions">
+        <button class="btn" type="button" id="backToEarth">↑ 回到地球</button>
+        <a class="btn btn--ghost" href="../">← 第一章</a>
+      </div>
+    </div>
+  </section>
+
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <div class="loader" id="loader" aria-live="polite">
+    <span class="loader__eyebrow">CHAPTER 02</span>
+    <span class="loader__count" id="loaderCount">000</span>
+    <span class="loader__label">LOADING THE WORLD</span>
+  </div>
+
+  <!-- city album -->
+  <div class="album" id="album" hidden>
+    <div class="album__backdrop" id="albumBackdrop"></div>
+    <div class="album__stage" id="albumStage">
+      <div class="book" id="book"></div>
+    </div>
+    <button class="album__close btn" type="button" id="albumClose">CLOSE ×</button>
+    <div class="album__nav" id="albumNav">
+      <button class="album__arrow" type="button" id="albumPrev" aria-label="上一页">‹</button>
+      <span class="album__count" id="albumCount">01 / 01</span>
+      <button class="album__arrow" type="button" id="albumNext" aria-label="下一页">›</button>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox" hidden>
+    <img id="lightboxImg" alt="">
+    <p id="lightboxCap"></p>
+  </div>
+
+  <div class="cursor" id="cursor" aria-hidden="true"><i class="cursor__ring"></i><i class="cursor__dot"></i><span class="cursor__label"></span></div>
+
+  <script src="../shared/comet.js"></script>
+  <script src="ch02-config.js"></script>
+  <script src="ch02-assets.js"></script>
+  <script src="ch02-layout.js"></script>
+  <script src="ch02.js"></script>
+</body>
+</html>
